@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طيف | قهوة من عالم آخر</title>
+    <style>
+        /* ===== CORE STYLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --gold: #7d6c0f;
+            --copper: #B87333;
+            --arabic-coffee: #3a2a1a;
+            --arabic-coffee-light: #4a3a2a;
+            --arabic-coffee-dark: #2a1a0a;
+            --cup: #8B4513;
+            --cup-light: #a05a2c;
+            --text: #f0e6d2;
+            --text-secondary: #ffa14a;
+            --bg: #110a03;
+            --bg-light: #1a1208;
+        }
+        
+        @font-face {
+            font-family: 'Arabic';
+            src: url('https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap');
+        }
+        
+        /* ===== VIDEO BACKGROUND ===== */
+        .video-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+            opacity: 1.7;
+            filter: brightness(0.9);
+        }
+        
+        .video-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(17,10,3,0.8), rgba(0,0,0,0.9));
+            z-index: -1;
+        }
+        
+        body {
+            color: var(--text);
+            font-family: 'Arabic', 'Traditional Arabic', serif;
+            height: 100vh;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+        
+        /* ===== SCENE CONTAINER ===== */
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            overflow: hidden;
+        }
+        
+        /* ===== COFFEE CUP ===== */
+        .coffee-container {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin-bottom: 2.5rem;
+            transform-style: preserve-3d;
+            animation: float 5s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotateX(5deg) rotateZ(-2deg); }
+            50% { transform: translateY(-20px) rotateX(-5deg) rotateZ(2deg); }
+        }
+        
+        .coffee-cup {
+            position: relative;
+            width: 140px;
+            height: 110px;
+            background: linear-gradient(145deg, var(--cup-light), var(--cup));
+            border-radius: 0 0 70px 70px/0 0 60px 60px;
+            margin: 0 auto;
+            border: 4px solid var(--cup);
+            box-shadow: 
+                0 15px 35px rgba(0,0,0,0.5),
+                inset 0 -10px 30px rgba(0,0,0,0.3);
+            transform-style: preserve-3d;
+        }
+        
+        .coffee-cup::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            bottom: 8px;
+            left: 8px;
+            border-radius: 0 0 60px 60px/0 0 50px 50px;
+            background: linear-gradient(to bottom, var(--arabic-coffee-light), var(--arabic-coffee-dark));
+            box-shadow: 
+                inset 0 5px 15px rgba(255,255,255,0.05),
+                inset 0 -5px 15px rgba(0,0,0,0.5);
+        }
+        
+        .coffee-cup::after {
+            content: '';
+            position: absolute;
+            top: -18px;
+            right: 25px;
+            width: 70px;
+            height: 25px;
+            background: linear-gradient(to right, var(--cup-light), var(--cup));
+            border-radius: 50%;
+            box-shadow: 
+                0 5px 15px rgba(0,0,0,0.3),
+                inset 0 1px 1px rgba(255,255,255,0.2);
+            transform: rotate(-5deg);
+            z-index: -1;
+        }
+        
+        .coffee-liquid {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            right: 8px;
+            height: 65px;
+            background: linear-gradient(to bottom, var(--arabic-coffee), var(--arabic-coffee-dark));
+            border-radius: 0 0 55px 55px/0 0 45px 45px;
+            overflow: hidden;
+        }
+        
+        .coffee-foam {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 15px;
+            background: linear-gradient(to bottom, rgba(210,180,140,0.3), rgba(210,180,140,0.1));
+            border-radius: 50% 50% 0 0/100% 100% 0 0;
+            animation: foam 8s infinite ease-in-out;
+        }
+        
+        @keyframes foam {
+            0%, 100% { transform: translateY(0) scaleX(1); }
+            50% { transform: translateY(-2px) scaleX(1.02); }
+        }
+        
+        /* ===== STEAM ANIMATION ===== */
+        .steam-container {
+            position: absolute;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            filter: blur(1px);
+        }
+        
+        .steam {
+            position: relative;
+            width: 12px;
+            height: 60px;
+            background: linear-gradient(to top, 
+                rgba(255, 255, 255, 0) 0%, 
+                rgb(255, 255, 255) 70%, 
+                rgba(255, 255, 255, 0) 100%);
+            border-radius: 12px;
+            filter: blur(8px);
+            margin: 0 4px;
+            animation: steam-rise 3s infinite ease-out;
+            transform-origin: bottom center;
+            opacity: 0.9;
+        }
+        
+        .steam:nth-child(1) { animation-delay: 0.1s; height: 50px; }
+        .steam:nth-child(2) { animation-delay: 0.3s; height: 70px; }
+        .steam:nth-child(3) { animation-delay: 0.5s; height: 60px; }
+        .steam:nth-child(4) { animation-delay: 0.7s; height: 65px; }
+        .steam:nth-child(5) { animation-delay: 0.9s; height: 55px; }
+        
+        @keyframes steam-rise {
+            0% { transform: translateY(0) scaleX(1) rotateZ(0deg); opacity: 0; }
+            20% { opacity: 0.8; }
+            50% { transform: translateY(-40px) scaleX(1.1) rotateZ(5deg); }
+            80% { opacity: 0.6; }
+            100% { transform: translateY(-120px) scaleX(1.3) rotateZ(10deg); opacity: 0; }
+        }
+        
+        /* ===== GOLDEN DETAILS ===== */
+        .gold-detail {
+            position: absolute;
+            background: linear-gradient(135deg, var(--gold), #FFEC80);
+            border-radius: 50%;
+            filter: blur(0.5px);
+            box-shadow: 0 0 10px var(--gold);
+            z-index: 5;
+        }
+        
+        /* ===== CARDAMOM PARTICLES ===== */
+        .cardamom {
+            position: absolute;
+            font-size: 1.4rem;
+            opacity: 0;
+            text-shadow: 0 0 5px rgba(0,0,0,0.3);
+            animation: cardamom-float 12s infinite linear;
+            z-index: -1;
+        }
+        
+        @keyframes cardamom-float {
+            0% { transform: translate(0, 0) rotate(0deg) scale(0.8); opacity: 0; }
+            10% { opacity: 0.9; }
+            30% { transform: translate(30px, -40px) rotate(90deg) scale(1); }
+            70% { transform: translate(70px, -90px) rotate(180deg) scale(1.1); }
+            90% { opacity: 0.9; }
+            100% { transform: translate(100px, -150px) rotate(360deg) scale(0.8); opacity: 0; }
+        }
+        
+        /* ===== TYPOGRAPHY ===== */
+        .logo {
+            font-size: 5rem;
+            font-weight: 700;
+            margin-bottom: 1.2rem;
+            color: var(--text);
+            text-shadow: 
+                0 0 15px var(--gold),
+                0 0 30px rgba(255, 215, 0, 0.3);
+            position: relative;
+            letter-spacing: 2px;
+        }
+        
+        .logo::before, .logo::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            box-shadow: 0 0 10px var(--gold);
+        }
+        
+        .logo::before {
+            left: 0;
+            width: 30%;
+        }
+        
+        .logo::after {
+            right: 0;
+            width: 30%;
+        }
+        
+        .slogan {
+            font-size: 1.6rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            text-align: center;
+            max-width: 80%;
+            line-height: 1.6;
+            text-shadow: 0 2px 5px rgba(251, 135, 214, 0.5);
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <!-- Video Background -->
+   <!-- Place your video in the same folder as your HTML file -->
+<video autoplay muted loop class="video-background">
+    <source src="smt.mp4" ype="video/mp4">
+</video>
+
+    <!-- Main Scene -->
+    <div class="scene">
+        <div class="coffee-container">
+            <div class="steam-container">
+                <div class="steam"></div>
+                <div class="steam"></div>
+                <div class="steam"></div>
+                <div class="steam"></div>
+                <div class="steam"></div>
+            </div>
+            <div class="coffee-cup">
+                <div class="coffee-liquid">
+                    <div class="coffee-foam"></div>
+                </div>
+            </div>
+        </div>
+        
+        <h1 class="logo">طيف</h1>
+        <p class="slogan">حيث تصبح القهوة العربية تحفة فنية</p>
+    </div>
+
+    <script>
+        // Create golden details
+        function createGoldenDetails() {
+            const container = document.querySelector('.scene');
+            const detailsCount = 8;
+            
+            for (let i = 0; i < detailsCount; i++) {
+                const detail = document.createElement('div');
+                detail.className = 'gold-detail';
+                detail.style.width = `${Math.random() * 10 + 5}px`;
+                detail.style.height = detail.style.width;
+                detail.style.left = `${Math.random() * 100}%`;
+                detail.style.top = `${Math.random() * 100}%`;
+                detail.style.opacity = Math.random() * 0.3 + 0.1;
+                detail.style.animation = `twinkle ${Math.random() * 5 + 3}s infinite`;
+                container.appendChild(detail);
+            }
+            
+            const style = document.createElement('style');
+            style.innerHTML = `
+                @keyframes twinkle {
+                    0%, 100% { opacity: 0.2; transform: scale(1); }
+                    50% { opacity: 0.8; transform: scale(1.2); }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        
+        // Create cardamom particles
+        function createCardamomParticles() {
+            const container = document.body;
+            const particleCount = 12;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'cardamom';
+                particle.innerHTML = '🌿';
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particle.style.animationDelay = `${Math.random() * 5}s`;
+                particle.style.fontSize = `${Math.random() * 0.8 + 1}rem`;
+                container.appendChild(particle);
+            }
+        }
+        
+       
+            
+            // Redirect after 3 seconds
+            setTimeout(() => {
+                window.location.href = "index.html";
+            }, 3000);
+        
+    </script>
+</body>
+</html>

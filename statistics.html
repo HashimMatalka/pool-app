@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Statistics</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/luxon@3.0.1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.2.0"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    body {
+      background-color: #f5f5f5;
+      color: #333;
+      min-height: 100vh;
+    }
+    
+    header {
+      background-color: #6F4E37;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      background: white;
+      padding: 0.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    
+    .tab {
+      padding: 0.75rem 1.5rem;
+      background-color: #E6D5B8;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .tab i {
+      font-size: 1rem;
+    }
+    
+    .tab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .tab.active {
+      background-color: #6F4E37;
+      color: white;
+      box-shadow: 0 4px 8px rgba(111, 78, 55, 0.3);
+    }
+    
+    .stats-search-container {
+      display: flex;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    
+    .search-container {
+      position: relative;
+      width: 300px;
+    }
+    
+    .search-box {
+      padding: 0.75rem 1rem;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      width: 100%;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+    
+    .search-box:focus {
+      outline: none;
+      border-color: #6F4E37;
+      box-shadow: 0 0 0 2px rgba(111, 78, 55, 0.2);
+    }
+    
+    .search-results {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .search-result-item {
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      border-bottom: 1px solid #eee;
+      transition: all 0.2s ease;
+    }
+    
+    .search-result-item:hover {
+      background-color: #f5f5f5;
+      color: #6F4E37;
+    }
+    
+    .selected-items-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .selected-item {
+      background: white;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+    
+    .selected-item .close-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: #f44336;
+      color: white;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.3s ease;
+    }
+    
+    .selected-item .close-btn:hover {
+      transform: scale(1.1);
+    }
+    
+    .time-filter {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    
+    .time-filter button {
+      padding: 0.5rem 1rem;
+      background-color: #f5f5f5;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+    
+    .time-filter button:hover {
+      background-color: #e0e0e0;
+    }
+    
+    .time-filter button.active {
+      background-color: #6F4E37;
+      color: white;
+    }
+    
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-top: 2rem;
+      margin-bottom: 2rem;
+      background: white;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+    }
+    
+    .chart-title {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+      color: #6F4E37;
+      font-size: 1.25rem;
+    }
+    
+    .no-items {
+      text-align: center;
+      padding: 3rem;
+      color: #888;
+      grid-column: 1 / -1;
+      font-size: 1.1rem;
+    }
+    
+    /* Dark mode toggle */
+    .dark-mode-toggle {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #333;
+      color: white;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 100;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+      transition: all 0.3s ease;
+    }
+    
+    .dark-mode-toggle:hover {
+      transform: scale(1.1);
+    }
+    
+    /* Dark mode styles */
+    body.dark-mode {
+      background-color: #121212;
+      color: #e0e0e0;
+    }
+    
+    body.dark-mode header {
+      background-color: #1e1e1e;
+    }
+    
+    body.dark-mode .tab {
+      background-color: #2d2d2d;
+      color: #e0e0e0;
+    }
+    
+    body.dark-mode .tab.active {
+      background-color: #6F4E37;
+    }
+    
+    body.dark-mode .chart-container {
+      background-color: #1e1e1e;
+      color: #e0e0e0;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    }
+    
+    body.dark-mode .search-box,
+    body.dark-mode .search-results,
+    body.dark-mode .selected-item {
+      background-color: #2d2d2d;
+      color: #e0e0e0;
+    }
+    
+    body.dark-mode .search-result-item:hover {
+      background-color: #3d3d3d;
+    }
+    
+    body.dark-mode .no-items {
+      color: #b0b0b0;
+    }
+    
+    /* Responsive styles */
+    @media (max-width: 768px) {
+      .stats-search-container {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .search-container {
+        width: 100%;
+      }
+    }
+    
+    @media (max-width: 576px) {
+      .tabs {
+        flex-direction: column;
+      }
+      
+      .tab {
+        width: 100%;
+        justify-content: center;
+      }
+      
+      .time-filter {
+        flex-direction: column;
+      }
+      
+      .time-filter button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><i class="fas fa-coffee"></i> Cafe Admin Panel</h1>
+  </header>
+  
+  <!-- Main Content -->
+  <div class="container">
+    <div class="tabs">
+      <a href="admin.html" class="tab"><i class="fas fa-utensils"></i> Menu</a>
+      <a href="statistics.html" class="tab active"><i class="fas fa-chart-bar"></i> Statistics</a>
+      <a href="finance.html" class="tab"><i class="fas fa-money-bill-wave"></i> Finance</a>
+      <a href="settings.html" class="tab"><i class="fas fa-cog"></i> Settings</a>
+    </div>
+    
+    <div id="statistics">
+      <h2><i class="fas fa-chart-pie"></i> Order Statistics</h2>
+      <div class="stats-search-container">
+        <div class="search-container">
+          <input type="text" class="search-box" id="statsSearchBox" placeholder="Search items to track...">
+          <div class="search-results" id="statsSearchResults"></div>
+        </div>
+        <div class="time-filter">
+          <button class="active" data-range="7"><i class="fas fa-calendar-week"></i> Last 7 Days</button>
+          <button data-range="30"><i class="fas fa-calendar-alt"></i> Last 30 Days</button>
+          <button data-range="90"><i class="fas fa-calendar"></i> Last 90 Days</button>
+          <button data-range="0"><i class="fas fa-infinity"></i> All Time</button>
+          <button data-range="custom"><i class="fas fa-calendar-day"></i> Custom</button>
+        </div>
+      </div>
+      <div class="selected-items-container" id="selectedItemsContainer"></div>
+      
+      <div class="chart-title">Most Ordered Items</div>
+      <div class="chart-container">
+        <canvas id="ordersChartHigh"></canvas>
+      </div>
+      
+      <div class="chart-title">Least Ordered Items</div>
+      <div class="chart-container">
+        <canvas id="ordersChartLow"></canvas>
+      </div>
+      
+      <div class="chart-title">Order Trends</div>
+      <div class="chart-container">
+        <canvas id="ordersTrendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dark Mode Toggle -->
+  <div class="dark-mode-toggle" id="darkModeToggle">
+    <i class="fas fa-moon"></i>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script>
+    // Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyAaUlBSa8GohQxm24nT17T9Zdvb0fAztoY",
+      authDomain: "seller1-e91d9.firebaseapp.com",
+      databaseURL: "https://seller1-e91d9-default-rtdb.firebaseio.com",
+      projectId: "seller1-e91d9",
+      storageBucket: "seller1-e91d9.firebasestorage.app",
+      messagingSenderId: "773506376444",
+      appId: "1:773506376444:web:df5e7d4b51d8eb8e7ced79"
+    };
+    
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // DOM Elements
+    const statsSearchBox = document.getElementById('statsSearchBox');
+    const statsSearchResults = document.getElementById('statsSearchResults');
+    const selectedItemsContainer = document.getElementById('selectedItemsContainer');
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    
+    let currentItems = {};
+    let trackedItems = [];
+    let ordersChartHigh = null;
+    let ordersChartLow = null;
+    let ordersTrendChart = null;
+    let isDarkMode = localStorage.getItem('darkMode') === 'true';
+    
+    // Initialize dark mode
+    function initDarkMode() {
+      if (isDarkMode) {
+        document.body.classList.add('dark-mode');
+        darkModeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+      } else {
+        document.body.classList.remove('dark-mode');
+        darkModeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+      }
+    }
+    
+    // Toggle dark mode
+    darkModeToggle.addEventListener('click', () => {
+      isDarkMode = !isDarkMode;
+      localStorage.setItem('darkMode', isDarkMode);
+      initDarkMode();
+    });
+    
+    // Stats Search Functionality
+    statsSearchBox.addEventListener('input', (e) => {
+      const searchTerm = e.target.value.toLowerCase();
+      
+      if (!searchTerm) {
+        statsSearchResults.style.display = 'none';
+        return;
+      }
+      
+      const matchingItems = Object.entries(currentItems)
+        .filter(([id, item]) => item.name.toLowerCase().includes(searchTerm))
+        .slice(0, 5);
+      
+      statsSearchResults.innerHTML = '';
+      
+      if (matchingItems.length === 0) {
+        statsSearchResults.style.display = 'none';
+        return;
+      }
+      
+      matchingItems.forEach(([id, item]) => {
+        const resultItem = document.createElement('div');
+        resultItem.className = 'search-result-item';
+        resultItem.textContent = item.name;
+        resultItem.addEventListener('click', () => {
+          if (!trackedItems.some(tracked => tracked.id === id)) {
+            trackedItems.push({ id, name: item.name });
+            updateTrackedItemsDisplay();
+          }
+          statsSearchBox.value = '';
+          statsSearchResults.style.display = 'none';
+        });
+        statsSearchResults.appendChild(resultItem);
+      });
+      
+      statsSearchResults.style.display = 'block';
+    });
+    
+    // Close search results when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!statsSearchBox.contains(e.target) && !statsSearchResults.contains(e.target)) {
+        statsSearchResults.style.display = 'none';
+      }
+    });
+    
+    function updateTrackedItemsDisplay() {
+      selectedItemsContainer.innerHTML = '';
+      
+      if (trackedItems.length === 0) {
+        return;
+      }
+      
+      trackedItems.forEach((item, index) => {
+        const itemElement = document.createElement('div');
+        itemElement.className = 'selected-item';
+        itemElement.textContent = currentItems[item.id]?.name || item.name;
+        
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'close-btn';
+        closeBtn.innerHTML = '&times;';
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          trackedItems.splice(index, 1);
+          updateTrackedItemsDisplay();
+          loadStatistics();
+        });
+        
+        itemElement.appendChild(closeBtn);
+        selectedItemsContainer.appendChild(itemElement);
+      });
+      
+      loadStatistics();
+    }
+    
+    // Time filter buttons
+    document.querySelectorAll('.time-filter button').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.time-filter button').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        
+        if (this.dataset.range === 'custom') {
+          // Show custom date range picker
+          const customRangePicker = document.createElement('div');
+          customRangePicker.style.display = 'flex';
+          customRangePicker.style.gap = '1rem';
+          customRangePicker.style.marginTop = '1rem';
+          customRangePicker.style.flexWrap = 'wrap';
+          
+          customRangePicker.innerHTML = `
+            <div class="form-group" style="flex: 1; min-width: 200px;">
+              <label for="statsStartDate">Start Date</label>
+              <input type="date" id="statsStartDate" class="form-control">
+            </div>
+            <div class="form-group" style="flex: 1; min-width: 200px;">
+              <label for="statsEndDate">End Date</label>
+              <input type="date" id="statsEndDate" class="form-control">
+            </div>
+            <div style="align-self: flex-end;">
+              <button id="applyStatsDateRange" class="save-btn" style="margin: 0;"><i class="fas fa-check"></i> Apply</button>
+            </div>
+          `;
+          
+          // Insert after the time filter
+          this.parentNode.insertBefore(customRangePicker, this.nextSibling);
+          
+          // Set default dates (last 30 days)
+          const end = new Date();
+          const start = new Date();
+          start.setDate(end.getDate() - 30);
+          
+          document.getElementById('statsEndDate').value = end.toISOString().split('T')[0];
+          document.getElementById('statsStartDate').value = start.toISOString().split('T')[0];
+          
+          // Handle apply button click
+          document.getElementById('applyStatsDateRange').addEventListener('click', () => {
+            const startDate = new Date(document.getElementById('statsStartDate').value);
+            const endDate = new Date(document.getElementById('statsEndDate').value);
+            
+            if (!startDate || !endDate) {
+              return;
+            }
+            
+            if (startDate > endDate) {
+              return;
+            }
+            
+            loadStatisticsCustom(startDate, endDate);
+            customRangePicker.remove();
+          });
+        } else {
+          // Remove any existing custom range picker
+          const existingPicker = this.parentNode.querySelector('.form-group');
+          if (existingPicker) {
+            existingPicker.remove();
+          }
+          
+          loadStatistics(parseInt(this.dataset.range));
+        }
+      });
+    });
+    
+    // Firebase functions
+    function fetchMenu(callback) {
+      database.ref('menu').on('value', (snapshot) => {
+        callback(snapshot.val());
+      });
+    }
+    
+    function fetchOrders(callback) {
+      database.ref('orders').on('value', (snapshot) => {
+        callback(snapshot.val());
+      });
+    }
+    
+    // Load statistics
+    function loadStatistics(days = 7) {
+      fetchOrders((orders) => {
+        fetchMenu((menu) => {
+          if (!orders || !menu) {
+            // No data found
+            if (ordersChartHigh) ordersChartHigh.destroy();
+            if (ordersChartLow) ordersChartLow.destroy();
+            if (ordersTrendChart) ordersTrendChart.destroy();
+            return;
+          }
+          
+          // Calculate time range
+          const now = new Date().getTime();
+          const periodStart = days > 0 ? now - (days * 24 * 60 * 60 * 1000) : 0;
+          
+          // Count item orders
+          const itemCounts = {};
+          const dailyOrders = {};
+          
+          Object.values(orders).forEach(order => {
+            if (order.status === 'served') {
+              const orderTime = new Date(order.timestamp).getTime();
+              const orderDate = new Date(order.timestamp).toISOString().split('T')[0];
+              
+              if (days === 0 || orderTime >= periodStart) {
+                // Track daily orders
+                if (!dailyOrders[orderDate]) {
+                  dailyOrders[orderDate] = 0;
+                }
+                dailyOrders[orderDate]++;
+                
+                // Count items
+                order.items.forEach(item => {
+                  if (!itemCounts[item.id]) {
+                    itemCounts[item.id] = 0;
+                  }
+                  itemCounts[item.id] += item.quantity;
+                });
+              }
+            }
+          });
+          
+          // Filter items if tracking specific ones
+          let filteredItems = Object.entries(itemCounts);
+          
+          if (trackedItems.length > 0) {
+            filteredItems = filteredItems.filter(([id]) => 
+              trackedItems.some(tracked => tracked.id === id)
+            );
+          }
+          
+          // Sort items by count (descending)
+          const sortedItems = filteredItems.sort((a, b) => b[1] - a[1]);
+          
+          // Get top 5 and bottom 5 items
+          const topItems = sortedItems.slice(0, 5);
+          const bottomItems = sortedItems.slice(-5).reverse();
+          
+          // Prepare data for charts
+          const topItemLabels = topItems.map(([id]) => menu[id]?.name || id);
+          const topItemData = topItems.map(([_, count]) => count);
+          
+          const bottomItemLabels = bottomItems.map(([id]) => menu[id]?.name || id);
+          const bottomItemData = bottomItems.map(([_, count]) => count);
+          
+          // Sort daily orders chronologically
+          const sortedDates = Object.keys(dailyOrders).sort();
+          const ordersData = sortedDates.map(date => dailyOrders[date]);
+          
+          // Update charts
+          updateOrdersChart('ordersChartHigh', topItemLabels, topItemData, 'Most Ordered Items');
+          updateOrdersChart('ordersChartLow', bottomItemLabels, bottomItemData, 'Least Ordered Items');
+          updateOrdersTrendChart(sortedDates, ordersData);
+        });
+      });
+    }
+    
+    // Load statistics for custom date range
+    function loadStatisticsCustom(startDate, endDate) {
+      fetchOrders((orders) => {
+        fetchMenu((menu) => {
+          if (!orders || !menu) {
+            // No data found
+            if (ordersChartHigh) ordersChartHigh.destroy();
+            if (ordersChartLow) ordersChartLow.destroy();
+            if (ordersTrendChart) ordersTrendChart.destroy();
+            return;
+          }
+          
+          // Calculate time range
+          const currentStart = startDate.getTime();
+          const currentEnd = endDate.getTime();
+          
+          // Count item orders
+          const itemCounts = {};
+          const dailyOrders = {};
+          
+          Object.values(orders).forEach(order => {
+            if (order.status === 'served') {
+              const orderTime = new Date(order.timestamp).getTime();
+              const orderDate = new Date(order.timestamp).toISOString().split('T')[0];
+              
+              if (orderTime >= currentStart && orderTime <= currentEnd) {
+                // Track daily orders
+                if (!dailyOrders[orderDate]) {
+                  dailyOrders[orderDate] = 0;
+                }
+                dailyOrders[orderDate]++;
+                
+                // Count items
+                order.items.forEach(item => {
+                  if (!itemCounts[item.id]) {
+                    itemCounts[item.id] = 0;
+                  }
+                  itemCounts[item.id] += item.quantity;
+                });
+              }
+            }
+          });
+          
+          // Filter items if tracking specific ones
+          let filteredItems = Object.entries(itemCounts);
+          
+          if (trackedItems.length > 0) {
+            filteredItems = filteredItems.filter(([id]) => 
+              trackedItems.some(tracked => tracked.id === id)
+            );
+          }
+          
+          // Sort items by count (descending)
+          const sortedItems = filteredItems.sort((a, b) => b[1] - a[1]);
+          
+          // Get top 5 and bottom 5 items
+          const topItems = sortedItems.slice(0, 5);
+          const bottomItems = sortedItems.slice(-5).reverse();
+          
+          // Prepare data for charts
+          const topItemLabels = topItems.map(([id]) => menu[id]?.name || id);
+          const topItemData = topItems.map(([_, count]) => count);
+          
+          const bottomItemLabels = bottomItems.map(([id]) => menu[id]?.name || id);
+          const bottomItemData = bottomItems.map(([_, count]) => count);
+          
+          // Sort daily orders chronologically
+          const sortedDates = Object.keys(dailyOrders).sort();
+          const ordersData = sortedDates.map(date => dailyOrders[date]);
+          
+          // Update charts
+          updateOrdersChart('ordersChartHigh', topItemLabels, topItemData, 'Most Ordered Items');
+          updateOrdersChart('ordersChartLow', bottomItemLabels, bottomItemData, 'Least Ordered Items');
+          updateOrdersTrendChart(sortedDates, ordersData);
+        });
+      });
+    }
+    
+    // Update orders chart
+    function updateOrdersChart(chartId, labels, data, title) {
+      const ctx = document.getElementById(chartId).getContext('2d');
+      
+      // Destroy existing chart if it exists
+      if (chartId === 'ordersChartHigh' && ordersChartHigh) {
+        ordersChartHigh.destroy();
+      } else if (chartId === 'ordersChartLow' && ordersChartLow) {
+        ordersChartLow.destroy();
+      }
+      
+      const newChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Number of Orders',
+            data: data,
+            backgroundColor: 'rgba(111, 78, 55, 0.7)',
+            borderColor: 'rgba(111, 78, 55, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              text: title,
+              font: {
+                size: 16
+              }
+            },
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0
+              }
+            }
+          }
+        }
+      });
+      
+      // Save reference to the chart
+      if (chartId === 'ordersChartHigh') {
+        ordersChartHigh = newChart;
+      } else if (chartId === 'ordersChartLow') {
+        ordersChartLow = newChart;
+      }
+    }
+    
+    // Update orders trend chart
+    function updateOrdersTrendChart(labels, data) {
+      const ctx = document.getElementById('ordersTrendChart').getContext('2d');
+      
+      if (ordersTrendChart) {
+        ordersTrendChart.destroy();
+      }
+      
+      ordersTrendChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Daily Orders',
+            data: data,
+            backgroundColor: 'rgba(111, 78, 55, 0.2)',
+            borderColor: 'rgba(111, 78, 55, 1)',
+            borderWidth: 2,
+            tension: 0.1,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              text: 'Order Trends',
+              font: {
+                size: 16
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0
+              }
+            },
+            x: {
+              ticks: {
+                maxRotation: 45,
+                minRotation: 45
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Initialize the app content
+    function initApp() {
+      initDarkMode();
+      
+      // Load menu items for search functionality
+      fetchMenu((menu) => {
+        currentItems = menu || {};
+      });
+      
+      // Load initial statistics
+      loadStatistics();
+    }
+    
+    // Initialize the app
+    initApp();
+  </script>
+</body>
+</html>

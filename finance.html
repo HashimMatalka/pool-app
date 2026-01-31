@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cafe Admin - Finance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/luxon@3.0.1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.2.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    body {
+      background-color: #f5f5f5;
+      color: #333;
+      min-height: 100vh;
+    }
+    
+    header {
+      background-color: #6F4E37;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      background: white;
+      padding: 0.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    
+    .tab {
+      padding: 0.75rem 1.5rem;
+      background-color: #E6D5B8;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .tab i {
+      font-size: 1rem;
+    }
+    
+    .tab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .tab.active {
+      background-color: #6F4E37;
+      color: white;
+      box-shadow: 0 4px 8px rgba(111, 78, 55, 0.3);
+    }
+    
+    .finance-container {
+      padding: 1.5rem;
+      background-color: white;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+    
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-top: 2rem;
+      margin-bottom: 2rem;
+      background: white;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+    }
+    
+    .chart-title {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      font-weight: 600;
+      color: #6F4E37;
+      font-size: 1.25rem;
+    }
+    
+    .finance-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+    
+    .finance-tab {
+      padding: 0.75rem 1.5rem;
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+      background-color: #E6D5B8;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .finance-tab:hover {
+      background-color: #d8c5a3;
+    }
+    
+    .finance-tab.active {
+      background-color: #6F4E37;
+      color: white;
+    }
+    
+    .finance-content {
+      display: none;
+    }
+    
+    .finance-content.active {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    .finance-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+    
+    .finance-card {
+      background: white;
+      padding: 1.75rem;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+      transition: all 0.3s ease;
+    }
+    
+    .finance-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+    }
+    
+    .finance-card h3 {
+      color: #6F4E37;
+      margin-bottom: 0.75rem;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    
+    .finance-card .amount {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 0.5rem;
+    }
+    
+    .finance-card .change {
+      font-size: 0.95rem;
+      margin-top: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    
+    .finance-card .change.positive {
+      color: #4CAF50;
+    }
+    
+    .finance-card .change.negative {
+      color: #f44336;
+    }
+    
+    .finance-details {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    
+    .spendings-list {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+      margin-bottom: 2rem;
+    }
+    
+    .spending-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 1rem;
+      border-bottom: 1px solid #eee;
+      align-items: center;
+    }
+    
+    .spending-item:last-child {
+      border-bottom: none;
+    }
+    
+    .spending-item-details {
+      flex: 1;
+    }
+    
+    .spending-item-name {
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+    }
+    
+    .spending-item-meta {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.9rem;
+      color: #666;
+    }
+    
+    .spending-item-amount {
+      font-weight: 600;
+      color: #f44336;
+    }
+    
+    .spending-item-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .spending-item-action {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.5rem;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+    }
+    
+    .edit-spending-btn {
+      color: #2196F3;
+    }
+    
+    .delete-spending-btn {
+      color: #f44336;
+    }
+    
+    .spending-item-action:hover {
+      background: rgba(0,0,0,0.05);
+    }
+    
+    .add-spending-form {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+    
+    .add-spending-form input {
+      flex: 1;
+      min-width: 200px;
+      padding: 0.75rem;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    
+    .add-spending-form button {
+      padding: 0.75rem 1.5rem;
+      background-color: #6F4E37;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .add-spending-form button:hover {
+      background-color: #5a3d2a;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #333;
+      color: white;
+      padding: 1rem 1.5rem;
+      border-radius: 6px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+    
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    
+    .toast.success {
+      background: #4CAF50;
+    }
+    
+    .toast.error {
+      background: #f44336;
+    }
+    
+    .toast.warning {
+      background: #ff9800;
+    }
+    
+    .toast i {
+      font-size: 1.2rem;
+    }
+    
+    .dark-mode-toggle {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #333;
+      color: white;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 100;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+      transition: all 0.3s ease;
+    }
+    
+    .dark-mode-toggle:hover {
+      transform: scale(1.1);
+    }
+    
+    body.dark-mode {
+      background-color: #121212;
+      color: #e0e0e0;
+    }
+    
+    body.dark-mode header {
+      background-color: #1e1e1e;
+    }
+    
+    body.dark-mode .tab {
+      background-color: #2d2d2d;
+      color: #e0e0e0;
+    }
+    
+    body.dark-mode .tab.active {
+      background-color: #6F4E37;
+    }
+    
+    body.dark-mode .finance-container,
+    body.dark-mode .chart-container,
+    body.dark-mode .finance-card,
+    body.dark-mode .spendings-list {
+      background-color: #1e1e1e;
+      color: #e0e0e0;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    }
+    
+    body.dark-mode .spending-item {
+      border-bottom-color: #333;
+    }
+    
+    body.dark-mode .spending-item-meta {
+      color: #aaa;
+    }
+    
+    body.dark-mode .spending-item-action:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    
+    body.dark-mode .add-spending-form input {
+      background-color: #2d2d2d;
+      border-color: #444;
+      color: #e0e0e0;
+    }
+    
+    .time-period-selector {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 1rem;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    
+    .time-period-btn {
+      padding: 0.5rem 1rem;
+      background-color: #E6D5B8;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+    }
+    
+    .time-period-btn:hover {
+      background-color: #d8c5a3;
+    }
+    
+    .time-period-btn.active {
+      background-color: #6F4E37;
+      color: white;
+    }
+    
+    body.dark-mode .time-period-btn {
+      background-color: #2d2d2d;
+      color: #e0e0e0;
+    }
+    
+    body.dark-mode .time-period-btn.active {
+      background-color: #6F4E37;
+    }
+    
+    .custom-date-range {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-left: 0.5rem;
+    }
+    
+    .custom-date-range input {
+      padding: 0.5rem;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+    
+    body.dark-mode .custom-date-range input {
+      background-color: #2d2d2d;
+      border-color: #444;
+      color: #e0e0e0;
+    }
+    
+    .apply-custom-range {
+      padding: 0.5rem 1rem;
+      background-color: #6F4E37;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    
+    .apply-custom-range:hover {
+      background-color: #5a3d2a;
+    }
+    
+    .categories-management {
+      margin-bottom: 1.5rem;
+    }
+    
+    .manage-categories-btn {
+      padding: 0.5rem 1rem;
+      background-color: #6F4E37;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .manage-categories-btn:hover {
+      background-color: #5a3d2a;
+    }
+    
+    .categories-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    
+    .category-tag {
+      background-color: #E6D5B8;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .category-tag .delete-category {
+      color: #f44336;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    
+    .modal-content {
+      background-color: white;
+      padding: 2rem;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    
+    body.dark-mode .modal-content {
+      background-color: #2d2d2d;
+      color: #e0e0e0;
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #666;
+    }
+    
+    body.dark-mode .modal-close {
+      color: #aaa;
+    }
+    
+    .add-category-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .add-category-form input {
+      flex: 1;
+      padding: 0.75rem;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+    
+    body.dark-mode .add-category-form input {
+      background-color: #2d2d2d;
+      border-color: #444;
+      color: #e0e0e0;
+    }
+    
+    .add-category-form button {
+      padding: 0.75rem 1.5rem;
+      background-color: #6F4E37;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    
+    .categories-list-modal {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .category-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem;
+      background-color: #f5f5f5;
+      border-radius: 6px;
+    }
+    
+    body.dark-mode .category-item {
+      background-color: #1e1e1e;
+    }
+    
+    .category-item-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .category-item-actions button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.25rem;
+    }
+    
+    .edit-category-btn {
+      color: #2196F3;
+    }
+    
+    .delete-category-btn {
+      color: #f44336;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><i class="fas fa-coffee"></i> Cafe Admin Panel</h1>
+  </header>
+  
+  <!-- Main Content -->
+  <div class="container">
+    <div class="tabs">
+      <a href="admin.html" class="tab"><i class="fas fa-utensils"></i> Menu</a>
+      <a href="statistics.html" class="tab"><i class="fas fa-chart-bar"></i> Statistics</a>
+      <a href="finance.html" class="tab active"><i class="fas fa-money-bill-wave"></i> Finance</a>
+      <a href="settings.html" class="tab"><i class="fas fa-cog"></i> Settings</a>
+    </div>
+    
+    <div id="finance" class="finance-container">
+      <div class="finance-tabs">
+        <div class="finance-tab active" data-tab="profit"><i class="fas fa-chart-line"></i> Profit</div>
+        <div class="finance-tab" data-tab="gross"><i class="fas fa-receipt"></i> Earnings</div>
+        <div class="finance-tab" data-tab="spendings"><i class="fas fa-wallet"></i> Spendings</div>
+      </div>
+      
+      <div id="profitTab" class="finance-content active">
+        <h2><i class="fas fa-chart-line"></i> Profit Overview</h2>
+        
+        <div class="time-period-selector">
+          <button class="time-period-btn" data-days="7">7 Days</button>
+          <button class="time-period-btn active" data-days="30">30 Days</button>
+          <button class="time-period-btn" data-days="90">90 Days</button>
+          <button class="time-period-btn" data-days="365">1 Year</button>
+          <div class="custom-date-range" style="display: none;">
+            <input type="date" id="profitStartDate">
+            <span>to</span>
+            <input type="date" id="profitEndDate">
+            <button class="apply-custom-range" id="applyProfitCustomRange">Apply</button>
+          </div>
+          <button class="time-period-btn" id="profitCustomRangeBtn">Custom</button>
+        </div>
+        
+        <div class="finance-summary">
+          <div class="finance-card">
+            <h3>Total Earnings</h3>
+            <div class="amount" id="totalEarnings">$0.00</div>
+            <div class="change" id="earningsChange"><i class="fas fa-caret-up"></i> 0% vs previous period</div>
+          </div>
+          
+          <div class="finance-card">
+            <h3>Total Spendings</h3>
+            <div class="amount" id="totalSpendings">$0.00</div>
+            <div class="change" id="spendingsChange"><i class="fas fa-caret-up"></i> 0% vs previous period</div>
+          </div>
+          
+          <div class="finance-card">
+            <h3>Net Profit</h3>
+            <div class="amount" id="netProfit">$0.00</div>
+            <div class="change" id="profitChange"><i class="fas fa-caret-up"></i> 0% vs previous period</div>
+          </div>
+          
+          <div class="finance-card">
+            <h3>Profit Margin</h3>
+            <div class="amount" id="profitMargin">0%</div>
+            <div class="change" id="marginChange"><i class="fas fa-caret-up"></i> 0% vs previous period</div>
+          </div>
+        </div>
+        
+        <div class="finance-details">
+          <div class="chart-container">
+            <div class="chart-title">Profit Breakdown</div>
+            <canvas id="profitChart"></canvas>
+          </div>
+          
+          <div class="chart-container">
+            <div class="chart-title">Profit Trend</div>
+            <canvas id="profitTrendChart"></canvas>
+          </div>
+        </div>
+      </div>
+      
+      <div id="grossTab" class="finance-content">
+        <h2><i class="fas fa-receipt"></i> Gross Earnings</h2>
+        
+        <div class="time-period-selector">
+          <button class="time-period-btn" data-days="7">7 Days</button>
+          <button class="time-period-btn active" data-days="30">30 Days</button>
+          <button class="time-period-btn" data-days="90">90 Days</button>
+          <button class="time-period-btn" data-days="365">1 Year</button>
+          <div class="custom-date-range" style="display: none;">
+            <input type="date" id="grossStartDate">
+            <span>to</span>
+            <input type="date" id="grossEndDate">
+            <button class="apply-custom-range" id="applyGrossCustomRange">Apply</button>
+          </div>
+          <button class="time-period-btn" id="grossCustomRangeBtn">Custom</button>
+        </div>
+        
+        <div class="finance-summary">
+          <div class="finance-card">
+            <h3>Total Gross Earnings</h3>
+            <div class="amount" id="totalGrossEarnings">$0.00</div>
+            <div class="change" id="grossEarningsChange"><i class="fas fa-caret-up"></i> 0% vs previous period</div>
+          </div>
+          
+          <div class="finance-card">
+            <h3>Total Orders</h3>
+            <div class="amount" id="totalGrossOrders">0</div>
+            <div class="change" id="grossOrdersChange"><i class="fas fa-caret-up"></i> 0% vs previous period</div>
+          </div>
+          
+          <div class="finance-card">
+            <h3>Average Order Value</h3>
+            <div class="amount" id="avgGrossOrderValue">$0.00</div>
+            <div class="change" id="avgGrossOrderChange"><i class="fas fa-caret-up"></i> 0% vs previous period</div>
+          </div>
+        </div>
+        
+        <div class="finance-details">
+          <div class="chart-container">
+            <div class="chart-title">Earnings by Category</div>
+            <canvas id="grossEarningsByCategoryChart"></canvas>
+          </div>
+          
+          <div class="chart-container">
+            <div class="chart-title">Daily Earnings Trend</div>
+            <canvas id="dailyEarningsChart"></canvas>
+          </div>
+        </div>
+      </div>
+      
+      <div id="spendingsTab" class="finance-content">
+        <h2><i class="fas fa-wallet"></i> Spendings Management</h2>
+        
+        <div class="time-period-selector">
+          <button class="time-period-btn" data-days="7">7 Days</button>
+          <button class="time-period-btn active" data-days="30">30 Days</button>
+          <button class="time-period-btn" data-days="90">90 Days</button>
+          <button class="time-period-btn" data-days="365">1 Year</button>
+          <div class="custom-date-range" style="display: none;">
+            <input type="date" id="spendingsStartDate">
+            <span>to</span>
+            <input type="date" id="spendingsEndDate">
+            <button class="apply-custom-range" id="applySpendingsCustomRange">Apply</button>
+          </div>
+          <button class="time-period-btn" id="spendingsCustomRangeBtn">Custom</button>
+        </div>
+        
+        <div class="finance-summary">
+          <div class="finance-card">
+            <h3>Total Spendings</h3>
+            <div class="amount" id="spendingTotal">$0.00</div>
+            <div class="change" id="spendingChange"><i class="fas fa-caret-up"></i> 0% vs previous period</div>
+          </div>
+          
+          <div class="finance-card">
+            <h3>Total Items</h3>
+            <div class="amount" id="spendingItemCount">0</div>
+            <div class="change">Manage below</div>
+          </div>
+        </div>
+        
+        <div class="finance-details">
+          <div class="categories-management">
+            <button class="manage-categories-btn" id="manageCategoriesBtn">
+              <i class="fas fa-tags"></i> Manage Categories
+            </button>
+            <div class="categories-list" id="categoriesList">
+              <!-- Categories will be loaded here -->
+            </div>
+          </div>
+          
+          <div class="chart-container">
+            <div class="chart-title">Spendings by Category</div>
+            <canvas id="spendingsByCategoryChart"></canvas>
+          </div>
+          
+          <h3>All Spendings</h3>
+          <div class="spendings-list" id="spendingsList">
+            <div class="no-items">Loading spendings...</div>
+          </div>
+          
+          <h3>Add New Spending</h3>
+          <div class="add-spending-form">
+            <input type="text" id="spendingItemName" placeholder="Item name">
+            <input type="number" id="spendingItemAmount" placeholder="Amount" step="0.01" min="0">
+            <select id="spendingItemCategory">
+              <option value="">Loading categories...</option>
+            </select>
+            <button id="addSpendingBtn"><i class="fas fa-plus"></i> Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="categoriesModal" style="display: none;">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>Manage Spending Categories</h3>
+            <button class="modal-close" id="closeCategoriesModal">&times;</button>
+          </div>
+          
+          <div class="add-category-form">
+            <input type="text" id="newCategoryName" placeholder="New category name">
+            <button id="addCategoryBtn">Add</button>
+          </div>
+          
+          <div class="categories-list-modal" id="categoriesListModal">
+            <div class="no-categories">Loading categories...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="dark-mode-toggle" id="darkModeToggle">
+    <i class="fas fa-moon"></i>
+  </div>
+
+  <div class="toast" id="toastNotification">
+    <i class="fas fa-check-circle"></i>
+    <span id="toastMessage">Operation successful</span>
+  </div>
+
+  <script>
+    // Firebase configuration
+    const firebaseConfig = {
+  apiKey: "AIzaSyAaUlBSa8GohQxm24nT17T9Zdvb0fAztoY",
+  authDomain: "seller1-e91d9.firebaseapp.com",
+  databaseURL: "https://seller1-e91d9-default-rtdb.firebaseio.com",
+  projectId: "seller1-e91d9",
+  storageBucket: "seller1-e91d9.firebasestorage.app",
+  messagingSenderId: "773506376444",
+  appId: "1:773506376444:web:df5e7d4b51d8eb8e7ced79"
+};
+    
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    // Add this DEBUG function after line: const database = firebase.database();
+    function debugDatabase() {
+    console.log("=== DATABASE DEBUG ===");
+    
+    // Check what paths exist
+    const paths = ['categories', 'menu', 'orders', 'tokens', 'spendings'];
+    
+    paths.forEach(path => {
+        database.ref(path).once('value').then(snapshot => {
+            const data = snapshot.val();
+            console.log(`Path: '${path}'`);
+            console.log(`Exists: ${data ? 'YES' : 'NO'}`);
+            console.log(`Data:`, data);
+            console.log("---");
+        });
+    });
+}
+
+    // Run it after page loads
+    setTimeout(debugDatabase, 1000);
+    // DOM Elements
+    const financeTabs = document.querySelectorAll('.finance-tab');
+    const financeContents = document.querySelectorAll('.finance-content');
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    const toastNotification = document.getElementById('toastNotification');
+    const toastMessage = document.getElementById('toastMessage');
+    const timePeriodBtns = document.querySelectorAll('.time-period-btn:not(#profitCustomRangeBtn):not(#grossCustomRangeBtn):not(#spendingsCustomRangeBtn)');
+    
+    // Spendings tab elements
+    const spendingTotal = document.getElementById('spendingTotal');
+    const spendingChange = document.getElementById('spendingChange');
+    const spendingItemCount = document.getElementById('spendingItemCount');
+    const spendingsList = document.getElementById('spendingsList');
+    const spendingItemName = document.getElementById('spendingItemName');
+    const spendingItemAmount = document.getElementById('spendingItemAmount');
+    const spendingItemCategory = document.getElementById('spendingItemCategory');
+    const addSpendingBtn = document.getElementById('addSpendingBtn');
+    
+    // Chart instances
+    let profitChart = null;
+    let profitTrendChart = null;
+    let grossEarningsByCategoryChart = null;
+    let dailyEarningsChart = null;
+    let spendingsByCategoryChart = null;
+    let isDarkMode = localStorage.getItem('darkMode') === 'true';
+    let currentDays = 30;
+    let currentSpendingsDays = 30;
+    let currentRange = {};
+
+    // Date helper functions
+    function getLocalDate(dateString) {
+      if (!dateString) return new Date();
+      const date = new Date(dateString);
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function formatDateForInput(date) {
+      const d = new Date(date);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // Initialize dark mode
+    function initDarkMode() {
+      if (isDarkMode) {
+        document.body.classList.add('dark-mode');
+        darkModeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+      } else {
+        document.body.classList.remove('dark-mode');
+        darkModeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+      }
+    }
+    
+    // Toggle dark mode
+    darkModeToggle.addEventListener('click', () => {
+      isDarkMode = !isDarkMode;
+      localStorage.setItem('darkMode', isDarkMode);
+      initDarkMode();
+      updateChartsTheme();
+    });
+    
+    // Update charts theme based on dark mode
+    function updateChartsTheme() {
+      const textColor = isDarkMode ? '#e0e0e0' : '#666';
+      const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+      
+      const charts = [profitChart, profitTrendChart, grossEarningsByCategoryChart, dailyEarningsChart, spendingsByCategoryChart];
+      
+      charts.forEach(chart => {
+        if (chart) {
+          chart.options.scales.x.grid.color = gridColor;
+          chart.options.scales.y.grid.color = gridColor;
+          chart.options.scales.x.ticks.color = textColor;
+          chart.options.scales.y.ticks.color = textColor;
+          chart.update();
+        }
+      });
+    }
+    
+    // Show toast notification
+    function showToast(message, type = 'success', duration = 3000) {
+      toastNotification.className = `toast ${type}`;
+      toastMessage.textContent = message;
+      
+      const icon = toastNotification.querySelector('i');
+      if (type === 'success') {
+        icon.className = 'fas fa-check-circle';
+      } else if (type === 'error') {
+        icon.className = 'fas fa-exclamation-circle';
+      } else if (type === 'warning') {
+        icon.className = 'fas fa-exclamation-triangle';
+      }
+      
+      toastNotification.classList.add('show');
+      
+      setTimeout(() => {
+        toastNotification.classList.remove('show');
+      }, duration);
+    }
+    
+    // Firebase functions
+    function getOrders(callback) {
+      firebase.database().ref('orders').on('value', (snapshot) => {
+        callback(snapshot.val());
+      });
+    }
+    
+    function retrieveMenu(callback) {
+      firebase.database().ref('menu').once('value', (snapshot) => {
+        callback(snapshot.val());
+      });
+    }
+    
+    function getSpendings(callback) {
+      firebase.database().ref('spendings').once('value', (snapshot) => {
+        callback(snapshot.val());
+      });
+    }
+    
+    function getCategories(callback) {
+      firebase.database().ref('categories').once('value', (snapshot) => {
+        callback(snapshot.val());
+      });
+      
+    }
+    // Add this function after the getCategories function
+function retrieveSpendings(callback) {
+  firebase.database().ref('spendings').once('value', (snapshot) => {
+    callback(snapshot.val());
+  });
+}
+    function recordSpendingItem(spending) {
+      firebase.database().ref('spendings').push(spending)
+        .then(() => {
+          showToast('Spending added successfully');
+          loadSpendings(currentSpendingsDays, currentRange.spendings);
+        })
+        .catch(error => {
+          console.error('Error adding spending:', error);
+          showToast('Error adding spending', 'error');
+        });
+    }
+    
+    function modifySpendingItem(spendingId, spending) {
+      firebase.database().ref('spendings/' + spendingId).update(spending)
+        .then(() => {
+          showToast('Spending updated successfully');
+          loadSpendings(currentSpendingsDays, currentRange.spendings);
+        })
+        .catch(error => {
+          console.error('Error updating spending:', error);
+          showToast('Error updating spending', 'error');
+        });
+    }
+    
+    function removeSpendingItem(spendingId) {
+      if (confirm('Are you sure you want to delete this spending item?')) {
+        firebase.database().ref('spendings/' + spendingId).remove()
+          .then(() => {
+            showToast('Spending deleted successfully');
+            loadSpendings(currentSpendingsDays, currentRange.spendings);
+          })
+          .catch(error => {
+            console.error('Error deleting spending:', error);
+            showToast('Error deleting spending', 'error');
+          });
+      }
+    }
+    
+    // Format currency
+    function formatCurrency(amount) {
+      return '$' + parseFloat(amount).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+    }
+    
+    // Format date
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleDateString();
+    }
+    
+    // Calculate percentage change
+    function calculatePercentageChange(current, previous) {
+      if (previous === 0) return 0;
+      return ((current - previous) / previous) * 100;
+    }
+    
+    // Format percentage change
+    function formatPercentageChange(change) {
+      const isPositive = change >= 0;
+      const icon = isPositive ? 'fa-caret-up' : 'fa-caret-down';
+      const absChange = Math.abs(change).toFixed(1);
+      return `<i class="fas ${icon}"></i> ${absChange}% vs previous period`;
+    }
+    
+    // Initialize custom date range pickers
+    function initCustomDateRangePickers() {
+      const profitCustomRangeBtn = document.getElementById('profitCustomRangeBtn');
+      const profitCustomRange = document.querySelector('#profitTab .custom-date-range');
+      const applyProfitCustomRange = document.getElementById('applyProfitCustomRange');
+      
+      profitCustomRangeBtn.addEventListener('click', function() {
+        if (profitCustomRange.style.display === 'flex') {
+          profitCustomRange.style.display = 'none';
+          loadProfitData(currentDays);
+        } else {
+          profitCustomRange.style.display = 'flex';
+          const endDate = new Date();
+          const startDate = new Date();
+          startDate.setDate(endDate.getDate() - 30);
+          
+          document.getElementById('profitStartDate').valueAsDate = startDate;
+          document.getElementById('profitEndDate').valueAsDate = endDate;
+        }
+      });
+      
+      applyProfitCustomRange.addEventListener('click', function() {
+        const startDate = document.getElementById('profitStartDate').valueAsDate;
+        const endDate = document.getElementById('profitEndDate').valueAsDate;
+        
+        if (!startDate || !endDate) {
+          showToast('Please select both start and end dates', 'error');
+          return;
+        }
+        
+        if (startDate > endDate) {
+          showToast('Start date must be before end date', 'error');
+          return;
+        }
+        
+        currentRange.profit = { start: startDate, end: endDate };
+        loadProfitData(0, currentRange.profit);
+      });
+      
+      const grossCustomRangeBtn = document.getElementById('grossCustomRangeBtn');
+      const grossCustomRange = document.querySelector('#grossTab .custom-date-range');
+      const applyGrossCustomRange = document.getElementById('applyGrossCustomRange');
+      
+      grossCustomRangeBtn.addEventListener('click', function() {
+        if (grossCustomRange.style.display === 'flex') {
+          grossCustomRange.style.display = 'none';
+          loadGrossEarningsData(currentDays);
+        } else {
+          grossCustomRange.style.display = 'flex';
+          const endDate = new Date();
+          const startDate = new Date();
+          startDate.setDate(endDate.getDate() - 30);
+          
+          document.getElementById('grossStartDate').valueAsDate = startDate;
+          document.getElementById('grossEndDate').valueAsDate = endDate;
+        }
+      });
+      
+      applyGrossCustomRange.addEventListener('click', function() {
+        const startDate = document.getElementById('grossStartDate').valueAsDate;
+        const endDate = document.getElementById('grossEndDate').valueAsDate;
+        
+        if (!startDate || !endDate) {
+          showToast('Please select both start and end dates', 'error');
+          return;
+        }
+        
+        if (startDate > endDate) {
+          showToast('Start date must be before end date', 'error');
+          return;
+        }
+        
+        currentRange.gross = { start: startDate, end: endDate };
+        loadGrossEarningsData(0, currentRange.gross);
+      });
+      
+      const spendingsCustomRangeBtn = document.getElementById('spendingsCustomRangeBtn');
+      const spendingsCustomRange = document.querySelector('#spendingsTab .custom-date-range');
+      const applySpendingsCustomRange = document.getElementById('applySpendingsCustomRange');
+      
+      spendingsCustomRangeBtn.addEventListener('click', function() {
+        if (spendingsCustomRange.style.display === 'flex') {
+          spendingsCustomRange.style.display = 'none';
+          loadSpendings(currentSpendingsDays);
+        } else {
+          spendingsCustomRange.style.display = 'flex';
+          const endDate = new Date();
+          const startDate = new Date();
+          startDate.setDate(endDate.getDate() - 30);
+          
+          document.getElementById('spendingsStartDate').valueAsDate = startDate;
+          document.getElementById('spendingsEndDate').valueAsDate = endDate;
+        }
+      });
+      
+      applySpendingsCustomRange.addEventListener('click', function() {
+        const startDate = document.getElementById('spendingsStartDate').valueAsDate;
+        const endDate = document.getElementById('spendingsEndDate').valueAsDate;
+        
+        if (!startDate || !endDate) {
+          showToast('Please select both start and end dates', 'error');
+          return;
+        }
+        
+        if (startDate > endDate) {
+          showToast('Start date must be before end date', 'error');
+          return;
+        }
+        
+        currentRange.spendings = { start: startDate, end: endDate };
+        loadSpendings(0, currentRange.spendings);
+      });
+    }
+    
+    // Time period selection
+    timePeriodBtns.forEach(btn => {
+      btn.addEventListener('click', function() {
+        const tabContainer = this.closest('.finance-content');
+        const tabId = tabContainer.id;
+        
+        tabContainer.querySelectorAll('.time-period-btn').forEach(b => b.classList.remove('active'));
+        tabContainer.querySelector('.custom-date-range').style.display = 'none';
+        this.classList.add('active');
+        
+        const days = parseInt(this.getAttribute('data-days'));
+        
+        if (tabId === 'profitTab') {
+          currentDays = days;
+          loadProfitData(days);
+        } else if (tabId === 'grossTab') {
+          currentDays = days;
+          loadGrossEarningsData(days);
+        } else if (tabId === 'spendingsTab') {
+          currentSpendingsDays = days;
+          loadSpendings(days);
+        }
+      });
+    });
+    
+    // Finance tab switching
+    document.querySelectorAll('.finance-tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+        document.querySelectorAll('.finance-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.finance-content').forEach(c => c.classList.remove('active'));
+        
+        this.classList.add('active');
+        const tabId = this.getAttribute('data-tab');
+        document.getElementById(tabId + 'Tab').classList.add('active');
+        
+        if (tabId === 'profit') {
+          loadProfitData(currentDays);
+        } else if (tabId === 'gross') {
+          loadGrossEarningsData(currentDays);
+        } else if (tabId === 'spendings') {
+          loadSpendings(currentSpendingsDays);
+        }
+      });
+    });
+    
+    // Load spendings with date filtering
+    function loadSpendings(days = 30, customRange = null, callback = () => {}) {
+      // Fetch categories first to ensure proper linking
+      firebase.database().ref('categories').once('value').then((catSnapshot) => {
+        const categories = catSnapshot.val() || {};
+        
+        retrieveSpendings((spends) => {
+          spendingsList.innerHTML = '';
+          
+          if (!spends || Object.keys(spends).length === 0) {
+            spendingsList.innerHTML = '<div class="no-items">No spendings found</div>';
+            spendingTotal.textContent = '$0.00';
+            spendingItemCount.textContent = '0';
+            updateSpendingsByCategoryChart({}, categories); // Pass empty spendings but existing categories
+            return;
+          }
+          
+          let startDate, endDate;
+          if (customRange) {
+            startDate = getLocalDate(customRange.start);
+            endDate = getLocalDate(customRange.end);
+          } else {
+            endDate = getLocalDate(new Date());
+            startDate = new Date(endDate);
+            startDate.setDate(endDate.getDate() - days);
+          }
+          
+          let total = 0;
+          const spendingsByCategory = {};
+          const filteredSpendings = {};
+          
+          Object.entries(spends).forEach(([id, spending]) => {
+            const spendingDate = spending.timestamp ? getLocalDate(spending.timestamp) : new Date(0);
+            
+            if (spendingDate >= startDate && spendingDate <= endDate) {
+              const amount = parseFloat(spending.amount || 0); // Ensure amount is a number
+              total += amount;
+              filteredSpendings[id] = spending;
+              
+              const category = spending.category || 'other';
+              spendingsByCategory[category] = (spendingsByCategory[category] || 0) + amount;
+            }
+          });
+          
+          spendingTotal.textContent = formatCurrency(total);
+          spendingItemCount.textContent = Object.keys(filteredSpendings).length;
+          updateSpendingsByCategoryChart(spendingsByCategory, categories); // Pass spendings and categories
+          callback();
+          
+          const sortedSpendings = Object.entries(filteredSpendings).sort((a, b) => {
+            const dateA = a[1].timestamp ? new Date(a[1].timestamp) : new Date(0);
+            const dateB = b[1].timestamp ? new Date(b[1].timestamp) : new Date(0);
+            return dateB - dateA;
+          });
+          
+          sortedSpendings.forEach(([id, spending]) => {
+            const spendingElement = document.createElement('div');
+            spendingElement.className = 'spending-item';
+            
+            let categoryName = 'Other';
+            if (spending.category && categories[spending.category]) { // Check if category exists
+              categoryName = categories[spending.category].name;
+            }
+            
+            spendingElement.innerHTML = `
+              <div class="spending-item-details">
+                <div class="spending-item-name">${spending.name}</div>
+                <div class="spending-item-meta">
+                  <span>${spending.timestamp ? formatDate(spending.timestamp) : 'No date'}</span>
+                  <span>${categoryName}</span>
+                </div>
+              </div>
+              <div class="spending-item-amount">${formatCurrency(spending.amount)}</div>
+              <div class="spending-item-actions">
+                <button class="spending-item-action edit-spending-btn" title="Edit" data-id="${id}">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="spending-item-action delete-spending-btn" title="Delete" data-id="${id}">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            `;
+            
+            spendingElement.querySelector('.edit-spending-btn').addEventListener('click', (e) => {
+              e.stopPropagation(); // Prevent parent event listeners
+              const spendingId = e.currentTarget.getAttribute('data-id');
+              editSpendingItem(spendingId);
+            });
+            
+            spendingElement.querySelector('.delete-spending-btn').addEventListener('click', (e) => {
+              e.stopPropagation(); // Prevent parent event listeners
+              const spendingId = e.currentTarget.getAttribute('data-id');
+              removeSpendingItem(spendingId);
+            });
+            
+            spendingsList.appendChild(spendingElement);
+          }); // End of sortedSpendings.forEach
+        });
+      });
+    }
+    
+    async function editSpendingItem(itemID) {
+      const spendings = await new Promise(resolve => retrieveSpendings(resolve));
+      const spending = spendings?.[spendingId];
+
+      if (!spending) {
+        showToast('Spending item not found', 'error');
+        return;
+      }
+
+      const categories = await new Promise(resolve => getCategories(resolve)) || {};
+
+      const updatedData = await showEditModal(spending, categories);
+      if (!updatedData) return;
+
+      try {
+        await firebase.database().ref('spendings/' + spendingId).update(updatedData);
+        showToast('Spending updated successfully');
+        loadSpendings?.(currentSpendingsDays, currentRange?.spendings);
+      } catch (err) {
+        console.error('Error updating spending:', err);
+        showToast('Error updating spending', 'error');
+      }
+    }
+
+    function showEditModal(spending, categories) {
+      return new Promise((resolve) => {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        Object.assign(modal.style, {
+          position: 'fixed',
+          top: 0, 
+          left: 0, 
+          width: '100%', 
+          height: '100%',
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center',
+          zIndex: 1000
+        });
+
+        const isDarkMode = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+        
+        const modalContent = document.createElement('div');
+        Object.assign(modalContent.style, {
+          background: isDarkMode ? '#2d2d2d' : 'white',
+          color: isDarkMode ? '#e0e0e0' : '#333',
+          padding: '2rem',
+          borderRadius: '8px',
+          width: '90%',
+          maxWidth: '500px',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
+        });
+
+        const title = document.createElement('h3');
+        title.textContent = 'Edit Spending';
+        title.style.marginTop = '0';
+        title.style.marginBottom = '1.5rem';
+        title.style.color = isDarkMode ? '#fff' : '#333';
+        modalContent.appendChild(title);
+
+        const createFormGroup = (labelText, inputElement) => {
+          const group = document.createElement('div');
+          Object.assign(group.style, {
+            marginBottom: '1.5rem'
+          });
+
+          const label = document.createElement('label');
+          label.textContent = labelText;
+          Object.assign(label.style, {
+            display: 'block',
+            marginBottom: '0.5rem',
+            fontWeight: '500',
+            color: isDarkMode ? '#e0e0e0' : '#555'
+          });
+
+          Object.assign(inputElement.style, {
+            width: '100%',
+            padding: '0.75rem',
+            border: `1px solid ${isDarkMode ? '#444' : '#ddd'}`,
+            borderRadius: '4px',
+            background: isDarkMode ? '#2d2d2d' : 'white',
+            color: isDarkMode ? '#e0e0e0' : '#333',
+            fontSize: '1rem'
+          });
+
+          group.appendChild(label);
+          group.appendChild(inputElement);
+          return group;
+        };
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.id = 'editSpendingName';
+        nameInput.value = spending.name;
+        modalContent.appendChild(createFormGroup('Item Name', nameInput));
+
+        const amountInput = document.createElement('input');
+        amountInput.type = 'number';
+        amountInput.id = 'editSpendingAmount';
+        amountInput.value = spending.amount;
+        amountInput.step = '0.01';
+        amountInput.min = '0';
+        modalContent.appendChild(createFormGroup('Amount', amountInput));
+
+        const categorySelect = document.createElement('select');
+        categorySelect.id = 'editSpendingCategory';
+        const defaultOption = document.createElement('option');
+        defaultOption.value = 'other';
+        defaultOption.textContent = 'Other';
+        categorySelect.appendChild(defaultOption);
+
+        Object.entries(categories).forEach(([id, category]) => {
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = category.name;
+          option.selected = id === spending.category;
+          categorySelect.appendChild(option);
+        });
+        modalContent.appendChild(createFormGroup('Category', categorySelect));
+
+        const dateInput = document.createElement('input');
+        dateInput.type = 'date';
+        dateInput.id = 'editSpendingDate';
+        dateInput.value = spending.timestamp 
+          ? formatDateForInput(spending.timestamp)
+          : formatDateForInput(new Date());
+        modalContent.appendChild(createFormGroup('Date', dateInput));
+
+        const buttonContainer = document.createElement('div');
+        Object.assign(buttonContainer.style, {
+          display: 'flex',
+          justifyContent: 'flex-end',
+          gap: '0.75rem',
+          marginTop: '2rem'
+        });
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.textContent = 'Cancel';
+        Object.assign(cancelBtn.style, {
+          padding: '0.75rem 1.5rem',
+          background: isDarkMode ? '#444' : '#f5f5f5',
+          color: isDarkMode ? '#e0e0e0' : '#333',
+          border: 'none',
+          borderRadius: '4px',
+          cursor: 'pointer',
+          fontWeight: '500'
+        });
+        cancelBtn.addEventListener('click', () => {
+          document.body.removeChild(modal);
+          resolve(null);
+        });
+
+        const saveBtn = document.createElement('button');
+        saveBtn.textContent = 'Save';
+        Object.assign(saveBtn.style, {
+          padding: '0.75rem 1.5rem',
+          background: '#6F4E37',
+          color: 'white',
+          border: 'none',
+          borderRadius: '4px',
+          cursor: 'pointer',
+          fontWeight: '500'
+        });
+        saveBtn.addEventListener('click', () => {
+          const name = nameInput.value.trim();
+          const amount = parseFloat(amountInput.value);
+          const category = categorySelect.value;
+          const date = dateInput.value;
+
+          if (!name) {
+            showToast('Please enter an item name', 'error');
+            return;
+          }
+
+          if (isNaN(amount) || amount <= 0) {
+            showToast('Please enter a valid amount', 'error');
+            return;
+          }
+
+          document.body.removeChild(modal);
+          resolve({
+            name,
+            amount,
+            category,
+            timestamp: new Date(date).toISOString()
+          });
+        });
+
+        buttonContainer.appendChild(cancelBtn);
+        buttonContainer.appendChild(saveBtn);
+        modalContent.appendChild(buttonContainer);
+
+        modal.appendChild(modalContent);
+        document.body.appendChild(modal);
+
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            document.body.removeChild(modal);
+            resolve(null);
+          }
+        });
+      });
+    }
+
+    // Add new spending item
+    addSpendingBtn.addEventListener('click', () => {
+      const name = spendingItemName.value.trim();
+      const amount = parseFloat(spendingItemAmount.value);
+      const category = spendingItemCategory.value;
+      
+      if (!name) {
+        showToast('Please enter an item name', 'error');
+        return;
+      }
+      
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Please enter a valid amount', 'error');
+        return;
+      }
+      
+      recordSpendingItem({
+        name: name,
+        amount: amount,
+        category: category,
+        timestamp: new Date().toISOString()
+      });
+      
+      spendingItemName.value = '';
+      spendingItemAmount.value = '';
+    });
+    
+    // Initialize profit chart
+    function initProfitChart() {
+      const ctx = document.getElementById('profitChart').getContext('2d');
+      profitChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Earnings', 'Spendings'],
+          datasets: [{
+            data: [0, 0],
+            backgroundColor: ['#4CAF50', '#f44336'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: isDarkMode ? '#e0e0e0' : '#666'
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  label += formatCurrency(context.raw);
+                  return label;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Initialize profit trend chart
+    function initProfitTrendChart() {
+      const ctx = document.getElementById('profitTrendChart').getContext('2d');
+      profitTrendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Earnings',
+              data: [],
+              borderColor: '#4CAF50',
+              backgroundColor: 'rgba(76, 175, 80, 0.1)',
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'Spendings',
+              data: [],
+              borderColor: '#f44336',
+              backgroundColor: 'rgba(244, 67, 54, 0.1)',
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'Profit',
+              data: [],
+              borderColor: '#2196F3',
+              backgroundColor: 'rgba(33, 150, 243, 0.1)',
+              fill: true,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: {
+                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+              },
+              ticks: {
+                color: isDarkMode ? '#e0e0e0' : '#666'
+              }
+            },
+            y: {
+              grid: {
+                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+              },
+              ticks: {
+                color: isDarkMode ? '#e0e0e0' : '#666',
+                callback: function(value) {
+                  return formatCurrency(value);
+                }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: isDarkMode ? '#e0e0e0' : '#666'
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.dataset.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  label += formatCurrency(context.raw);
+                  return label;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Initialize gross earnings by category chart
+    function initGrossEarningsByCategoryChart() {
+      const ctx = document.getElementById('grossEarningsByCategoryChart').getContext('2d');
+      grossEarningsByCategoryChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Earnings by Category',
+            data: [],
+            backgroundColor: [
+              '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'
+            ],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: {
+                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+              },
+              ticks: {
+                color: isDarkMode ? '#e0e0e0' : '#666'
+              }
+            },
+            y: {
+              grid: {
+                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+              },
+              ticks: {
+                color: isDarkMode ? '#e0e0e0' : '#666',
+                callback: function(value) {
+                  return formatCurrency(value);
+                }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  label += formatCurrency(context.raw);
+                  return label;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Initialize daily earnings chart
+    function initDailyEarningsChart() {
+      const ctx = document.getElementById('dailyEarningsChart').getContext('2d');
+      dailyEarningsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Daily Earnings',
+            data: [],
+            borderColor: '#6F4E37',
+            backgroundColor: 'rgba(111, 78, 55, 0.1)',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: {
+                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+              },
+              ticks: {
+                color: isDarkMode ? '#e0e0e0' : '#666'
+              }
+            },
+            y: {
+              grid: {
+                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+              },
+              ticks: {
+                color: isDarkMode ? '#e0e0e0' : '#666',
+                callback: function(value) {
+                  return formatCurrency(value);
+                }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.dataset.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  label += formatCurrency(context.raw);
+                  return label;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Initialize spendings by category chart
+    function initSpendingsByCategoryChart() {
+      const ctx = document.getElementById('spendingsByCategoryChart').getContext('2d');
+      spendingsByCategoryChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: ['Other'],
+          datasets: [{
+            data: [0],
+            backgroundColor: ['#FF6384'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: isDarkMode ? '#e0e0e0' : '#666'
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  label += formatCurrency(context.raw);
+                  return label;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Update spendings by category chart
+    function updateSpendingsByCategoryChart(spendingsByCategory, categories) {
+      if (!spendingsByCategoryChart) return;
+      
+      const categoryNames = [];
+      const categoryData = [];
+      const defaultColors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
+      
+      categoryNames.push('Other');
+      categoryData.push(spendingsByCategory['other'] || 0);
+      
+      if (categories) {
+        Object.entries(categories).forEach(([id, category], index) => {
+          categoryNames.push(category.name);
+          categoryData.push(spendingsByCategory[id] || 0);
+        });
+      }
+      
+      spendingsByCategoryChart.data.labels = categoryNames;
+      spendingsByCategoryChart.data.datasets[0].data = categoryData;
+      
+      if (categoryNames.length <= defaultColors.length) {
+        spendingsByCategoryChart.data.datasets[0].backgroundColor = defaultColors.slice(0, categoryNames.length);
+      } else {
+        const colors = [...defaultColors];
+        for (let i = defaultColors.length; i < categoryNames.length; i++) {
+          colors.push(`hsl(${(i * 30) % 360}, 70%, 60%)`);
+        }
+        spendingsByCategoryChart.data.datasets[0].backgroundColor = colors;
+      }
+      
+      spendingsByCategoryChart.update();
+    }
+    
+    // Load profit data with actual daily values
+    function loadProfitData(days = 30, customRange = null, callback = () => {}) {
+      getOrders((orders) => {
+        retrieveSpendings((spendings) => {
+          if (!orders && !spendings) {
+            document.getElementById('totalEarnings').textContent = '$0.00';
+            document.getElementById('totalSpendings').textContent = '$0.00';
+            document.getElementById('netProfit').textContent = '$0.00';
+            document.getElementById('profitMargin').textContent = '0%';
+            return;
+          }
+
+          let endDate, startDate, prevEndDate, prevStartDate;
+          
+          if (customRange) {
+            startDate = getLocalDate(customRange.start);
+            endDate = getLocalDate(customRange.end);
+            
+            const durationMs = endDate - startDate;
+            prevEndDate = new Date(startDate);
+            prevStartDate = new Date(prevEndDate.getTime() - durationMs);
+          } else {
+            endDate = getLocalDate(new Date());
+            startDate = new Date(endDate);
+            startDate.setDate(endDate.getDate() - days);
+
+            prevEndDate = new Date(startDate);
+            prevStartDate = new Date();
+            prevStartDate.setDate(prevEndDate.getDate() - days);
+          }
+
+          const dailyData = {};
+          let earnings = 0;
+          let spendingsTotal = 0;
+          let prevEarnings = 0;
+          let prevSpendingsTotal = 0;
+
+          const currentDate = new Date(startDate);
+          while (currentDate <= endDate) {
+            const dateKey = formatDateForInput(currentDate);
+            dailyData[dateKey] = {
+              earnings: 0,
+              spendings: 0
+            };
+            currentDate.setDate(currentDate.getDate() + 1);
+          }
+
+          if (orders) {
+            Object.values(orders).forEach(order => {
+              if (order.status === 'served') {
+                const orderDate = getLocalDate(order.timestamp);
+                const dateKey = formatDateForInput(orderDate);
+                const orderTotal = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                
+                if (orderDate >= startDate && orderDate <= endDate) {
+                  if (dailyData[dateKey]) {
+                    dailyData[dateKey].earnings += orderTotal;
+                  }
+                  earnings += orderTotal;
+                } else if (orderDate >= prevStartDate && orderDate <= prevEndDate) {
+                  prevEarnings += orderTotal;
+                }
+              }
+            });
+          }
+
+          if (spendings) {
+            Object.values(spendings).forEach(spending => {
+              const spendingDate = spending.timestamp ? getLocalDate(spending.timestamp) : new Date(0);
+              const dateKey = formatDateForInput(spendingDate);
+              const amount = parseFloat(spending.amount);
+              
+              if (spendingDate >= startDate && spendingDate <= endDate) {
+                if (dailyData[dateKey]) {
+                  dailyData[dateKey].spendings += amount;
+                }
+                spendingsTotal += amount;
+              } else if (spendingDate >= prevStartDate && spendingDate <= prevEndDate) {
+                prevSpendingsTotal += amount;
+              }
+            });
+          }
+
+          const profit = earnings - spendingsTotal;
+          const prevProfit = prevEarnings - prevSpendingsTotal;
+
+          const margin = earnings > 0 ? (profit / earnings) * 100 : 0;
+          const prevMargin = prevEarnings > 0 ? (prevProfit / prevEarnings) * 100 : 0;
+
+          const earningsChange = calculatePercentageChange(earnings, prevEarnings);
+          const spendingsChange = calculatePercentageChange(spendingsTotal, prevSpendingsTotal);
+          const profitChange = calculatePercentageChange(profit, prevProfit);
+          const marginChange = calculatePercentageChange(margin, prevMargin);
+
+          document.getElementById('totalEarnings').textContent = formatCurrency(earnings);
+          document.getElementById('totalSpendings').textContent = formatCurrency(spendingsTotal);
+          document.getElementById('netProfit').textContent = formatCurrency(profit);
+          document.getElementById('profitMargin').textContent = margin.toFixed(1) + '%';
+
+          document.getElementById('earningsChange').innerHTML = formatPercentageChange(earningsChange);
+          document.getElementById('earningsChange').className = `change ${earningsChange >= 0 ? 'positive' : 'negative'}`;
+
+          document.getElementById('spendingsChange').innerHTML = formatPercentageChange(spendingsChange);
+          document.getElementById('spendingsChange').className = `change ${spendingsChange <= 0 ? 'positive' : 'negative'}`;
+
+          document.getElementById('profitChange').innerHTML = formatPercentageChange(profitChange);
+          document.getElementById('profitChange').className = `change ${profitChange >= 0 ? 'positive' : 'negative'}`;
+
+          document.getElementById('marginChange').innerHTML = formatPercentageChange(marginChange);
+          document.getElementById('marginChange').className = `change ${marginChange >= 0 ? 'positive' : 'negative'}`;
+
+          if (profitChart) {
+            profitChart.data.datasets[0].data = [earnings, spendingsTotal];
+            profitChart.update();
+          }
+
+          if (profitTrendChart) {
+            const labels = [];
+            const earningsData = [];
+            const spendingsData = [];
+            const profitData = [];
+
+            const sortedDates = Object.keys(dailyData).sort();
+            
+            sortedDates.forEach(date => {
+              const day = new Date(date);
+              labels.push(day.toLocaleDateString('en-US', { 
+                timeZone: 'UTC',
+                month: 'short', 
+                day: 'numeric' 
+              }));
+              earningsData.push(dailyData[date].earnings);
+              spendingsData.push(dailyData[date].spendings);
+              profitData.push(dailyData[date].earnings - dailyData[date].spendings);
+            });
+
+            profitTrendChart.data.labels = labels;
+            profitTrendChart.data.datasets[0].data = earningsData;
+            profitTrendChart.data.datasets[1].data = spendingsData;
+            profitTrendChart.data.datasets[2].data = profitData;
+            profitTrendChart.update();
+            callback();
+          }
+        });
+      });
+    }
+
+    // Load gross earnings data with actual daily values
+    function loadGrossEarningsData(days = 30, customRange = null, callback = () => {}) {
+      firebase.database().ref('menu').once('value').then((menuSnapshot) => {
+        const menu = menuSnapshot.val();
+        
+        getOrders((orders) => {
+          if (!orders) {
+            document.getElementById('totalGrossEarnings').textContent = '$0.00';
+            document.getElementById('totalGrossOrders').textContent = '0';
+            document.getElementById('avgGrossOrderValue').textContent = '$0.00';
+            return;
+          }
+
+          let endDate, startDate, prevEndDate, prevStartDate;
+          
+          if (customRange) {
+            startDate = getLocalDate(customRange.start);
+            endDate = getLocalDate(customRange.end);
+            
+            const durationMs = endDate - startDate;
+            prevEndDate = new Date(startDate);
+            prevStartDate = new Date(prevEndDate.getTime() - durationMs);
+          } else {
+            endDate = getLocalDate(new Date());
+            startDate = new Date(endDate);
+            startDate.setDate(endDate.getDate() - days);
+
+            prevEndDate = new Date(startDate);
+            prevStartDate = new Date();
+            prevStartDate.setDate(prevEndDate.getDate() - days);
+          }
+
+          const dailyData = {};
+          const earningsByCategory = {};
+          let earnings = 0;
+          let orderCount = 0;
+          let prevEarnings = 0;
+          let prevOrderCount = 0;
+
+          const currentDate = new Date(startDate);
+          while (currentDate <= endDate) {
+            const dateKey = formatDateForInput(currentDate);
+            dailyData[dateKey] = {
+              earnings: 0,
+              orders: 0
+            };
+            currentDate.setDate(currentDate.getDate() + 1);
+          }
+
+          Object.values(orders).forEach(order => {
+            if (order.status === 'served') {
+              const orderDate = getLocalDate(order.timestamp);
+              const dateKey = formatDateForInput(orderDate);
+              const orderTotal = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+              if (orderDate >= startDate && orderDate <= endDate) {
+                if (dailyData[dateKey]) {
+                  dailyData[dateKey].earnings += orderTotal;
+                  dailyData[dateKey].orders++;
+                }
+                earnings += orderTotal;
+                orderCount++;
+
+                if (menu) {
+                  order.items.forEach(item => {
+                    const menuItem = menu[item.id];
+                    if (menuItem && menuItem.category) {
+                      const category = menuItem.category;
+                      earningsByCategory[category] = (earningsByCategory[category] || 0) + (item.price * item.quantity);
+                    }
+                  });
+                }
+              } else if (orderDate >= prevStartDate && orderDate <= prevEndDate) {
+                prevEarnings += orderTotal;
+                prevOrderCount++;
+              }
+            }
+          });
+
+          const avgOrderValue = orderCount > 0 ? earnings / orderCount : 0;
+          const prevAvgOrderValue = prevOrderCount > 0 ? prevEarnings / prevOrderCount : 0;
+
+          const earningsChange = calculatePercentageChange(earnings, prevEarnings);
+          const ordersChange = calculatePercentageChange(orderCount, prevOrderCount);
+          const avgOrderChange = calculatePercentageChange(avgOrderValue, prevAvgOrderValue);
+
+          document.getElementById('totalGrossEarnings').textContent = formatCurrency(earnings);
+          document.getElementById('totalGrossOrders').textContent = orderCount;
+          document.getElementById('avgGrossOrderValue').textContent = formatCurrency(avgOrderValue);
+
+          document.getElementById('grossEarningsChange').innerHTML = formatPercentageChange(earningsChange);
+          document.getElementById('grossEarningsChange').className = `change ${earningsChange >= 0 ? 'positive' : 'negative'}`;
+
+          document.getElementById('grossOrdersChange').innerHTML = formatPercentageChange(ordersChange);
+          document.getElementById('grossOrdersChange').className = `change ${ordersChange >= 0 ? 'positive' : 'negative'}`;
+
+          document.getElementById('avgGrossOrderChange').innerHTML = formatPercentageChange(avgOrderChange);
+          document.getElementById('avgGrossOrderChange').className = `change ${avgOrderChange >= 0 ? 'positive' : 'negative'}`;
+
+          if (grossEarningsByCategoryChart) {
+            const categories = Object.keys(earningsByCategory);
+            const data = Object.values(earningsByCategory);
+
+            grossEarningsByCategoryChart.data.labels = categories;
+            grossEarningsByCategoryChart.data.datasets[0].data = data;
+            grossEarningsByCategoryChart.update();
+          }
+
+          if (dailyEarningsChart) {
+            const labels = [];
+            const earningsData = [];
+
+            const sortedDates = Object.keys(dailyData).sort();
+            
+            sortedDates.forEach(date => {
+              const day = new Date(date);
+              labels.push(day.toLocaleDateString('en-US', { 
+                timeZone: 'UTC',
+                month: 'short', 
+                day: 'numeric' 
+              }));
+              earningsData.push(dailyData[date].earnings);
+            });
+
+            dailyEarningsChart.data.labels = labels;
+            dailyEarningsChart.data.datasets[0].data = earningsData;
+            dailyEarningsChart.update();
+            callback();
+          }
+        });
+      });
+    }
+    
+    // Add a new category
+    function addCategory(categoryName) {
+      if (!categoryName.trim()) {
+        showToast('Please enter a category name', 'error');
+        return;
+      }
+      
+      firebase.database().ref('categories').push({
+        name: categoryName.trim(),
+      })
+      .then(() => {
+        showToast('Category added successfully');
+        loadCategories();
+      })
+      .catch(error => {
+        console.error('Error adding category:', error);
+        showToast('Error adding category', 'error');
+      });
+    }
+    
+    // Delete a category
+    function deleteCategory(categoryId) {
+      if (confirm('Are you sure you want to delete this category? Any spendings using this category will be moved to "Other".')) {
+        firebase.database().ref('categories/' + categoryId).remove()
+          .then(() => {
+          showToast('Category deleted successfully');
+          loadCategories();
+        })
+        .catch(error => {
+          console.error('Error deleting category:', error);
+          showToast('Error deleting category', 'error');
+        });
+      }
+    }
+    
+    // Update a category
+    function updateCategory(categoryId, newName) {
+      if (!newName.trim()) {
+        showToast('Please enter a category name', 'error');
+        return;
+      }
+      
+      firebase.database().ref('categories/' + categoryId).update({
+        name: newName.trim(),
+      })
+      .then(() => {
+        showToast('Category updated successfully');
+        loadCategories();
+      })
+      .catch(error => {
+        console.error('Error updating category:', error);
+        showToast('Error updating category', 'error');
+      });
+    }
+    
+    // Load categories into the UI
+    function loadCategories() {
+      getCategories((categories) => {
+        const categoriesList = document.getElementById('categoriesList');
+        const categoriesListModal = document.getElementById('categoriesListModal');
+        const categorySelect = document.getElementById('spendingItemCategory');
+        
+        categoriesList.innerHTML = '';
+        categoriesListModal.innerHTML = '';
+        
+        if (!categories || Object.keys(categories).length === 0) {
+          categoriesListModal.innerHTML = '<div class="no-categories">No categories found</div>';
+          categorySelect.innerHTML = '<option value="other">Other</option>';
+          return;
+        }
+        
+        categorySelect.innerHTML = '';
+        
+        const otherOption = document.createElement('option');
+        otherOption.value = 'other';
+        otherOption.textContent = 'Other';
+        categorySelect.appendChild(otherOption);
+        
+        Object.entries(categories).forEach(([id, category]) => {
+          const categoryTag = document.createElement('div');
+          categoryTag.className = 'category-tag';
+          categoryTag.innerHTML = `
+            ${category.name}
+            <span class="delete-category" data-id="${id}">
+              <i class="fas fa-times"></i>
+            </span>
+          `;
+          categoriesList.appendChild(categoryTag);
+          
+          categoryTag.querySelector('.delete-category').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteCategory(e.currentTarget.getAttribute('data-id'));
+          });
+          
+          const categoryItem = document.createElement('div');
+          categoryItem.className = 'category-item';
+          categoryItem.innerHTML = `
+            <span>${category.name}</span>
+            <div class="category-item-actions">
+              <button class="edit-category-btn" data-id="${id}" title="Edit">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button class="delete-category-btn" data-id="${id}" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          `;
+          categoriesListModal.appendChild(categoryItem);
+          
+          categoryItem.querySelector('.edit-category-btn').addEventListener('click', (e) => {
+            const categoryId = e.currentTarget.getAttribute('data-id');
+            const currentName = categories[categoryId].name;
+            const newName = prompt('Edit category name:', currentName);
+            
+            if (newName !== null && newName !== currentName) {
+              updateCategory(categoryId, newName);
+            }
+          });
+          
+          categoryItem.querySelector('.delete-category-btn').addEventListener('click', (e) => {
+            const categoryId = e.currentTarget.getAttribute('data-id');
+            deleteCategory(categoryId);
+          });
+          
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = category.name;
+          categorySelect.appendChild(option);
+        });
+      });
+    }
+    
+    // Initialize the categories modal
+    function initCategoriesModal() {
+      const modal = document.getElementById('categoriesModal');
+      const openBtn = document.getElementById('manageCategoriesBtn');
+      const closeBtn = document.getElementById('closeCategoriesModal');
+      const addBtn = document.getElementById('addCategoryBtn');
+      const input = document.getElementById('newCategoryName');
+      
+      openBtn.addEventListener('click', () => {
+        modal.style.display = 'flex';
+      });
+      
+      closeBtn.addEventListener('click', () => {
+        modal.style.display = 'none';
+      });
+      
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.style.display = 'none';
+        }
+      });
+      
+      addBtn.addEventListener('click', () => {
+        addCategory(input.value);
+        input.value = '';
+      });
+      
+      input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          addCategory(input.value);
+          input.value = '';
+        }
+      });
+    }
+    
+    // Initialize the page
+    function initApp() {
+      initDarkMode();
+      
+      initProfitChart();
+      initProfitTrendChart();
+      initGrossEarningsByCategoryChart();
+      initDailyEarningsChart();
+      initSpendingsByCategoryChart();
+      
+      initCustomDateRangePickers();
+      initCategoriesModal();
+      
+      loadCategories();
+      loadSpendings(currentSpendingsDays);
+      loadProfitData(currentDays);
+      loadGrossEarningsData(currentDays);
+    }
+
+    // Initialize the app
+    initApp();
+  </script>
+</body> 
+</html>

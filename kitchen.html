@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kitchen Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      background-color: #f5f5f5;
+      color: #333;
+    }
+
+    header {
+      background-color: #6F4E37;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+      position: relative;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      padding: 1rem;
+      background-color: #E6D5B8;
+    }
+
+    .tab {
+      background-color: #6F4E37;
+      color: white;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+      padding: 0.8rem;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      font-weight: 500;
+    }
+
+    .tab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .tab.active {
+      background-color: #FAF7F2;
+      color: #6F4E37;
+      border-color: #6F4E37;
+    }
+
+    .orders-container {
+      padding: 1rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .order-card {
+      border-radius: 8px;
+      padding: 1rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid #eee;
+    }
+
+    .order-id {
+      font-weight: 500;
+      color: #6F4E37;
+    }
+
+    .order-time {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .order-details {
+      margin-bottom: 1rem;
+    }
+
+    .order-customer {
+      margin-bottom: 0.5rem;
+    }
+
+    .order-table {
+      display: inline-block;
+      background-color: #6F4E37;
+      color: white;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .order-instructions {
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 1rem;
+      padding: 0.5rem;
+      background-color: #f9f9f9;
+      border-radius: 4px;
+    }
+
+    .order-items {
+      margin-bottom: 1rem;
+    }
+
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+
+    .order-total {
+      text-align: right;
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    .order-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .status-btn {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .preparing-btn {
+      background-color: #F9A825;
+      color: #f10808;
+    }
+
+    .ready-btn {
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    .served-btn {
+      background-color: #212121;
+      color: white;
+    }
+
+    .order-status {
+      display: inline-block;
+      padding: 0.3rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .status-pending {
+      background-color: #B71C1C;
+      color: white;
+    }
+
+    .status-preparing {
+      background-color: #F9A825;
+      color: white;
+    }
+
+    .status-ready {
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    .status-served {
+      background-color: #212121;
+      color: white;
+    }
+
+    .no-orders {
+      text-align: center;
+      padding: 2rem;
+      color: #666;
+    }
+
+    @media (min-width: 768px) {
+      .orders-container {
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      }
+    }
+
+    .tab:first-child {
+      order: -1;
+    }
+
+    .tab[data-status="all"] {
+      order: -2;
+    }
+
+    .tab[data-status="served"] {
+      order: 3;
+    }
+
+    .tab[data-status="ready"] {
+      order: 2;
+    }
+
+    .tab[data-status="preparing"] {
+      order: 1;
+    }
+
+    .tab[data-status="pending"] {
+      order: 0;
+    }
+
+    .status-pending.order-card {
+      background-color: #B71C1C;
+      color: white;
+    }
+
+    .status-preparing.order-card {
+      background-color: #F9A825;
+      color: white;
+    }
+
+    .status-ready.order-card {
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    .status-served.order-card {
+      background-color: #212121;
+      color: white;
+    }
+
+    .all-order-card {
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kitchen Dashboard</h1>
+  </header>
+
+  <div class="tabs">
+    <div class="tab" data-status="all">All Orders</div>
+    <div class="tab active" data-status="pending">Pending</div>
+    <div class="tab" data-status="preparing">Preparing</div>
+    <div class="tab" data-status="ready">Ready</div>
+    <div class="tab" data-status="served">Served</div>
+  </div>
+
+  <div class="orders-container" id="ordersContainer">
+    <div class="no-orders">Loading orders...</div>
+  </div>
+
+  <!-- Updated Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  
+  <script>
+    // Initialize Firebase with YOUR config
+    const firebaseConfig = {
+      apiKey: "AIzaSyAaUlBSa8GohQxm24nT17T9Zdvb0fAztoY",
+      authDomain: "seller1-e91d9.firebaseapp.com",
+      databaseURL: "https://seller1-e91d9-default-rtdb.firebaseio.com",
+      projectId: "seller1-e91d9",
+      storageBucket: "seller1-e91d9.firebasestorage.app",
+      messagingSenderId: "773506376444",
+      appId: "1:773506376444:web:df5e7d4b51d8eb8e7ced79"
+    };
+    
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // DOM elements
+    const ordersContainer = document.getElementById('ordersContainer');
+    const tabs = document.querySelectorAll('.tab');
+
+    let currentStatus = 'pending';
+
+    // Load orders with status filter
+    function loadOrders(status) {
+      database.ref('orders').orderByChild('timestamp').on('value', (snapshot) => {
+        const orders = snapshot.val();
+        
+        if (!orders) {
+          ordersContainer.innerHTML = '<div class="no-orders">No orders found</div>';
+          return;
+        }
+
+        let filteredOrders = Object.entries(orders);
+        if (status !== 'all') {
+          filteredOrders = filteredOrders.filter(([id, order]) => order.status === status);
+        }
+
+        if (filteredOrders.length === 0) {
+          ordersContainer.innerHTML = '<div class="no-orders">No orders found</div>';
+          return;
+        }
+
+        // Sort by timestamp (oldest first)
+        filteredOrders.sort((a, b) => a[1].timestamp - b[1].timestamp);
+
+        ordersContainer.innerHTML = '';
+        filteredOrders.forEach(([id, order]) => {
+          const orderCard = document.createElement('div');
+          const statusClass = `status-${order.status}`;
+          orderCard.className = `order-card ${statusClass} ${status === 'all' ? 'all-order-card' : ''}`;
+          orderCard.dataset.id = id;
+
+          const orderDate = new Date(order.timestamp);
+          const timeString = orderDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+          let statusText = order.status.charAt(0).toUpperCase() + order.status.slice(1);
+
+          orderCard.innerHTML = `
+            <div class="order-header">
+              <div class="order-id">Order #${id.substring(0, 6)}</div>
+              <div class="order-time">
+                ${orderDate.toLocaleDateString()} • ${timeString}
+              </div>
+            </div>
+            <div class="order-details">
+              <div class="${statusClass} order-status">${statusText}</div>
+              <div class="order-customer">Customer: ${order.customerName || 'N/A'}</div>
+              <div class="order-table">Table ${order.tableNumber || 'N/A'}</div>
+              ${order.specialInstructions ? `<div class="order-instructions">Instructions: ${order.specialInstructions}</div>` : ''}
+              <div class="order-items">
+                ${(order.items || []).map(item => `
+                  <div class="order-item">
+                    <span>${item.quantity}x ${item.name}</span>
+                    <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                  </div>`).join('')}
+              </div>
+              <div class="order-total">Total: $${order.total?.toFixed(2) || '0.00'}</div>
+            </div>
+            <div class="order-actions">
+              ${order.status === 'pending' ? `
+                <button class="status-btn preparing-btn" data-action="preparing">Start Preparing</button>
+              ` : ''}
+              ${order.status === 'preparing' ? `
+                <button class="status-btn ready-btn" data-action="ready">Mark as Ready</button>
+              ` : ''}
+              ${order.status === 'ready' ? `
+                <button class="status-btn served-btn" data-action="served">Mark as Served</button>
+              ` : ''}
+            </div>
+          `;
+
+          orderCard.querySelectorAll('.status-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              database.ref('orders/' + id).update({ 
+                status: btn.dataset.action,
+                updatedAt: firebase.database.ServerValue.TIMESTAMP
+              });
+              if (btn.dataset.action === 'ready') {
+                new Audio('https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg').play();
+              }
+            });
+          });
+
+          ordersContainer.appendChild(orderCard);
+        });
+      });
+    }
+
+    // Tab switching
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentStatus = tab.dataset.status;
+        loadOrders(currentStatus);
+      });
+    });
+
+    // Play sound when new pending order arrives
+    database.ref('orders').orderByChild('status').equalTo('pending').on('child_added', (snapshot) => {
+      new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg').play().catch(e => {});
+    });
+
+    // Initialize the dashboard
+    loadOrders(currentStatus);
+  </script>
+</body>
+</html>
